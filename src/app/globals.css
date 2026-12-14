@@ -1,26 +1,1297 @@
+
 @import "tailwindcss";
 
+/* =========================================
+   POKER AI - ESTILO PRINCIPAL
+   ========================================= */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #080d0b;
+  --foreground: #ffffff;
+  --felt: #087044;
+  --gold: #d6ad55;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #080d0b;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  color: white;
   font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(
+      ellipse at 50% 35%,
+      #243c2e 0%,
+      #101a14 48%,
+      #060907 100%
+    );
 }
+
+button {
+  cursor: pointer;
+  transition:
+    transform .18s ease,
+    filter .18s ease,
+    box-shadow .18s ease;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+}
+
+button:active:not(:disabled) {
+  transform: scale(.97);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: .4;
+}
+
+/* =========================================
+   TELA PRINCIPAL
+   ========================================= */
+
+.casino-page {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding: 7px 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  gap: 7px;
+}
+
+.casino-header {
+  width: min(750px, 100%);
+  min-height: 48px;
+  flex-shrink: 0;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-icon {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 12px;
+  color: #f3d48a;
+  font-size: 30px;
+  background: linear-gradient(145deg, #56391c, #17100a);
+  border: 1px solid #b58b45;
+  box-shadow: 0 5px 20px #0008;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 1000;
+  letter-spacing: 2px;
+  color: #f5d68c;
+}
+
+.brand h1 span {
+  color: #fff;
+}
+
+.brand p {
+  margin: 3px 0 0;
+  font-size: 8px;
+  letter-spacing: 4px;
+  color: #a8b9a9;
+}
+
+.balance-box {
+  padding: 6px 11px;
+  border: 1px solid #98753c;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #263b2c, #101912);
+  box-shadow: 0 5px 18px #0008;
+  text-align: right;
+}
+
+.balance-box span {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: #c2b18b;
+}
+
+.balance-box strong {
+  display: block;
+  margin-top: 3px;
+  color: #f5d477;
+  font-size: 16px;
+}
+
+/* =========================================
+   ÁREA DO JOGO
+   ========================================= */
+
+.game-container {
+  width: min(750px, 100%);
+  flex: 1;
+  min-height: 0;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+}
+
+/* =========================================
+   MESA DE PÔQUER
+   ========================================= */
+
+.casino-table {
+  width: 100%;
+  height: clamp(220px, 43dvh, 370px);
+  flex: 0 1 370px;
+  min-height: 0;
+  flex-shrink: 1;
+  margin: 0 auto;
+  padding: 6px;
+  border-radius: 48% / 25%;
+  border: 5px solid #d1a75d;
+  background:
+    linear-gradient(
+      145deg,
+      #a8793e,
+      #412617 22%,
+      #24140b 55%,
+      #82572c
+    );
+  box-shadow:
+    0 15px 35px #000b,
+    inset 0 0 0 3px #392313,
+    inset 0 0 25px #000;
+}
+
+.table-wood {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 4px;
+  border-radius: 48% / 25%;
+  background: linear-gradient(145deg, #6f4726, #24140b, #80572e);
+  box-shadow: inset 0 0 15px #000;
+}
+
+.table-gold-ring {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 4px;
+  border-radius: 48% / 25%;
+  border: 2px solid #e0bd72;
+  background: #4a2d18;
+}
+
+.table-felt {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  border-radius: 48% / 25%;
+  border: 3px solid #0c5638;
+  background:
+    radial-gradient(
+      ellipse at 50% 45%,
+      #138456 0%,
+      #087044 48%,
+      #03482d 100%
+    );
+  box-shadow:
+    inset 0 0 80px #001e12,
+    inset 0 0 15px #8ac99b40;
+}
+
+.table-felt::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid #e2c27a65;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.table-logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 22px;
+  font-weight: 1000;
+  letter-spacing: 5px;
+  color: #ffffff0b;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.table-watermark {
+  position: absolute;
+  bottom: 13px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffffff45;
+  font-size: 8px;
+  letter-spacing: 4px;
+  font-weight: bold;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* =========================================
+   JOGADORES E ASSENTOS
+   ========================================= */
+
+.opponent-seat,
+.player-seat {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  z-index: 3;
+}
+
+.opponent-seat {
+  top: 12px;
+}
+
+.player-seat {
+  bottom: 9px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.seat-avatar {
+  width: 39px;
+  height: 39px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 23px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #365b9a, #121d37);
+  border: 2px solid #e3c16e;
+  box-shadow: 0 3px 12px #0009;
+}
+
+.seat-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 80px;
+}
+
+.seat-info span {
+  font-size: 8px;
+  color: #d9d1a9;
+  letter-spacing: 2px;
+}
+
+.seat-info strong {
+  font-size: 13px;
+  color: white;
+}
+
+.seat-info small {
+  color: #f6d77e;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+.player-avatar {
+  background: linear-gradient(145deg, #169b68, #063c29);
+}
+
+.player-profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 12px;
+  background: #001d13b8;
+  border: 1px solid #d6ad5570;
+  box-shadow: 0 5px 15px #0008;
+}
+
+/* =========================================
+   CARTAS
+   ========================================= */
+
+.opponent-cards,
+.player-cards,
+.community-cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.playing-card {
+  width: clamp(34px, 7vw, 49px);
+  height: clamp(48px, 10vw, 69px);
+  flex-shrink: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #fff, #e7e5dd);
+  box-shadow: 0 5px 12px #0009;
+  border: 1px solid #d0c9b8;
+  animation: cardEntrance .35s ease both;
+}
+
+.red-card {
+  color: #c51d29;
+}
+
+.black-card {
+  color: #171717;
+}
+
+.card-corner {
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  font-size: 11px;
+  font-weight: 1000;
+  line-height: 1;
+}
+
+.card-suit {
+  font-size: 29px;
+  font-weight: bold;
+}
+
+.card-corner-bottom {
+  top: auto;
+  left: auto;
+  bottom: 4px;
+  right: 5px;
+  transform: rotate(180deg);
+}
+
+.card-back {
+  padding: 4px;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      #142d55,
+      #142d55 5px,
+      #244b80 5px,
+      #244b80 10px
+    );
+  border: 2px solid #d2aa59;
+  color: #f5d77c;
+}
+
+.card-back-inner {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border: 1px solid #d6ad55;
+  border-radius: 4px;
+  font-size: 23px;
+}
+
+/* =========================================
+   CENTRO DA MESA E POTE
+   ========================================= */
+
+.community-area {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.pot-display {
+  min-width: 125px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: #001e14bd;
+  border: 1px solid #d5b467;
+  text-align: center;
+  box-shadow: 0 5px 16px #0007;
+}
+
+.pot-display span {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: #e8d39e;
+}
+
+.pot-display strong {
+  display: block;
+  font-size: 21px;
+  color: #ffdb7b;
+  margin: 2px 0;
+}
+
+.pot-chips {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.round-label {
+  margin: 6px 0;
+  padding: 3px 13px;
+  border-radius: 30px;
+  background: #002d1c;
+  border: 1px solid #d6ad55;
+  color: #ffe3a0;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.bot-confidence {
+  margin-top: 6px;
+  font-size: 9px;
+  color: #d5efdc;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+/* =========================================
+   FICHAS
+   ========================================= */
+
+.player-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffdb7b;
+  font-size: 10px;
+}
+
+.chip-stack {
+  display: flex;
+  align-items: center;
+}
+
+.chip {
+  width: 19px;
+  height: 19px;
+  display: inline-block;
+  border-radius: 50%;
+  border: 3px dashed #fff;
+  box-shadow: 0 3px 5px #0008;
+}
+
+.chip-stack .chip + .chip {
+  margin-left: -8px;
+}
+
+.chip-red {
+  background: #cf252e;
+}
+
+.chip-blue {
+  background: #2359b9;
+}
+
+.chip-black {
+  background: #242424;
+}
+
+/* =========================================
+   MENSAGEM DO JOGO
+   ========================================= */
+
+.game-message {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 6px 9px;
+  margin: 0 auto;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #17271d, #263d2d);
+  border: 1px solid #a98a4a70;
+  box-shadow: 0 6px 20px #0007;
+  text-align: center;
+}
+
+.game-message p {
+  margin: 0;
+  color: #d7edda;
+  font-weight: bold;
+  font-size: 12px;
+}
+
+.message-indicator {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e3c16e;
+  margin-right: 7px;
+  vertical-align: middle;
+}
+
+.game-stats {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+  color: #b6c5b8;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+/* =========================================
+   BOTÕES DE AÇÃO
+   ========================================= */
+
+.action-panel {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 6px;
+  margin: 0 auto;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #1b2b20, #0b120d);
+  border: 1px solid #a88a4c75;
+  box-shadow: 0 8px 25px #0008;
+}
+
+.action-heading {
+  text-align: center;
+  color: #e5c579;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  margin: 0 0 5px;
+}
+
+.action-heading span {
+  margin: 0 6px;
+}
+
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.action-button {
+  width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  height: 39px;
+  padding: 3px;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  font-size: 10px;
+  font-weight: 1000;
+  letter-spacing: 0;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 #0006, 0 6px 12px #0005;
+}
+
+.action-button span {
+  margin-right: 3px;
+}
+
+.check-button {
+  background: linear-gradient(#397ac5, #174477);
+}
+
+.call-button {
+  background: linear-gradient(#f3d16a, #bc861e);
+  color: #241807;
+}
+
+.raise-button {
+  background: linear-gradient(#20a96e, #08603c);
+}
+
+.fold-button {
+  background: linear-gradient(#d84b4b, #851f26);
+}
+
+/* =========================================
+   BOTÃO PRÓXIMA RODADA
+   ========================================= */
+
+.next-round-button {
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 39px;
+  height: 39px;
+  padding: 4px;
+  margin: 0 auto;
+  border: 1px solid #ffe3a1;
+  border-radius: 9px;
+  color: #201606;
+  background: linear-gradient(100deg, #b7832e, #f6d57c, #bd8c38);
+  font-size: 12px;
+  font-weight: 1000;
+  letter-spacing: 1px;
+  box-shadow: 0 4px 0 #604319, 0 6px 15px #0007;
+}
+
+/* =========================================
+   RODAPÉ E CARREGAMENTO
+   ========================================= */
+
+.casino-footer {
+  display: none;
+}
+
+.loading-screen {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #080d0b;
+  color: #e8c875;
+}
+
+.loading-symbol {
+  font-size: 65px;
+  animation: glow 2s infinite;
+}
+
+.loading-screen p {
+  color: #b6d8bf;
+  font-weight: bold;
+}
+
+@keyframes cardEntrance {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) rotateY(80deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) rotateY(0);
+  }
+}
+
+@keyframes glow {
+  50% {
+    text-shadow: 0 0 25px #d6ad55;
+  }
+}
+
+/* =========================================
+   CELULARES
+   ========================================= */
+
+@media (max-width: 600px) {
+  .casino-page {
+    padding: 5px 7px;
+    gap: 6px;
+  }
+
+  .casino-header {
+    min-height: 42px;
+  }
+
+  .brand {
+    gap: 7px;
+  }
+
+  .brand-icon {
+    width: 37px;
+    height: 37px;
+    font-size: 25px;
+  }
+
+  .brand h1 {
+    font-size: 19px;
+  }
+
+  .brand p {
+    font-size: 7px;
+    letter-spacing: 3px;
+  }
+
+  .balance-box {
+    padding: 5px 8px;
+  }
+
+  .balance-box span {
+    font-size: 7px;
+  }
+
+  .balance-box strong {
+    font-size: 13px;
+  }
+
+  .casino-table {
+    height: clamp(220px, 42dvh, 340px);
+    flex-basis: 340px;
+    padding: 5px;
+    border-width: 4px;
+    border-radius: 48% / 25%;
+  }
+
+  .table-wood {
+    padding: 3px;
+  }
+
+  .table-gold-ring {
+    padding: 3px;
+  }
+
+  .table-felt {
+    border-radius: 48% / 25%;
+  }
+
+  .table-felt::before {
+    inset: 8px;
+  }
+
+  .table-logo {
+    font-size: 15px;
+    letter-spacing: 3px;
+  }
+
+  .opponent-seat {
+    top: 10px;
+    gap: 5px;
+  }
+
+  .player-seat {
+    bottom: 7px;
+    gap: 3px;
+  }
+
+  .seat-avatar {
+    width: 31px;
+    height: 31px;
+    font-size: 18px;
+  }
+
+  .seat-info {
+    min-width: 66px;
+  }
+
+  .seat-info span {
+    font-size: 7px;
+    letter-spacing: 1px;
+  }
+
+  .seat-info strong {
+    font-size: 11px;
+  }
+
+  .seat-info small {
+    font-size: 8px;
+  }
+
+  .player-profile {
+    padding: 4px 7px;
+    gap: 5px;
+  }
+
+  .playing-card {
+    width: clamp(31px, 8.5vw, 46px);
+    height: clamp(45px, 11vw, 66px);
+    border-radius: 5px;
+  }
+
+  .card-corner {
+    top: 3px;
+    left: 4px;
+    font-size: 9px;
+  }
+
+  .card-corner-bottom {
+    top: auto;
+    left: auto;
+    bottom: 3px;
+    right: 4px;
+  }
+
+  .card-suit {
+    font-size: 23px;
+  }
+
+  .card-back-inner {
+    font-size: 19px;
+  }
+
+  .community-area {
+    top: 50%;
+  }
+
+  .community-cards,
+  .opponent-cards,
+  .player-cards {
+    gap: 3px;
+  }
+
+  .pot-display {
+    min-width: 110px;
+    padding: 4px 9px;
+  }
+
+  .pot-display span {
+    font-size: 7px;
+    letter-spacing: 1px;
+  }
+
+  .pot-display strong {
+    font-size: 18px;
+  }
+
+  .round-label {
+    margin: 4px 0;
+    padding: 3px 10px;
+    font-size: 8px;
+  }
+
+  .bot-confidence {
+    margin-top: 4px;
+    font-size: 8px;
+  }
+
+  .player-chips {
+    font-size: 8px;
+    gap: 4px;
+  }
+
+  .chip {
+    width: 15px;
+    height: 15px;
+    border-width: 2px;
+  }
+
+  .table-watermark {
+    bottom: 8px;
+    font-size: 6px;
+    letter-spacing: 2px;
+  }
+
+  .game-message {
+    padding: 5px 7px;
+  }
+
+  .game-message p {
+    font-size: 11px;
+  }
+
+  .game-stats {
+    gap: 8px;
+    margin-top: 3px;
+    font-size: 8px;
+  }
+
+  .action-panel {
+    padding: 5px;
+  }
+
+  .action-heading {
+    font-size: 9px;
+    margin-bottom: 4px;
+  }
+
+  .action-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .action-button {
+    min-height: 37px;
+    height: 37px;
+    font-size: 9px;
+    padding: 2px;
+  }
+
+  .action-button span {
+    margin-right: 1px;
+  }
+
+  .next-round-button {
+    min-height: 37px;
+    height: 37px;
+    font-size: 10px;
+  }
+}
+
+/* =========================================
+   CELULARES ESTREITOS
+   ========================================= */
+
+@media (max-width: 380px) {
+  .casino-page {
+    padding-left: 5px;
+    padding-right: 5px;
+    gap: 4px;
+  }
+
+  .casino-header {
+    min-height: 37px;
+  }
+
+  .brand-icon {
+    width: 33px;
+    height: 33px;
+    font-size: 22px;
+  }
+
+  .brand h1 {
+    font-size: 17px;
+  }
+
+  .balance-box strong {
+    font-size: 12px;
+  }
+
+  .casino-table {
+    height: clamp(205px, 40dvh, 310px);
+    flex-basis: 310px;
+  }
+
+  .playing-card {
+    width: 29px;
+    height: 43px;
+  }
+
+  .card-suit {
+    font-size: 19px;
+  }
+
+  .community-cards,
+  .opponent-cards,
+  .player-cards {
+    gap: 2px;
+  }
+
+  .action-grid {
+    gap: 3px;
+  }
+
+  .action-button {
+    font-size: 8px;
+    letter-spacing: 0;
+  }
+}
+
+/* =========================================
+   TELAS COM POUCA ALTURA
+   ========================================= */
+
+@media (max-height: 700px) {
+  .casino-page {
+    padding-top: 3px;
+    padding-bottom: 3px;
+    gap: 4px;
+  }
+
+  .casino-header {
+    min-height: 35px;
+  }
+
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 21px;
+  }
+
+  .brand h1 {
+    font-size: 17px;
+  }
+
+  .balance-box {
+    padding: 3px 7px;
+  }
+
+  .balance-box strong {
+    font-size: 12px;
+  }
+
+  .casino-table {
+    height: clamp(175px, 34dvh, 260px);
+    flex-basis: 260px;
+  }
+
+  .game-container {
+    gap: 5px;
+  }
+
+  .game-message {
+    padding: 3px 6px;
+  }
+
+  .game-message p {
+    font-size: 10px;
+  }
+
+  .game-stats {
+    margin-top: 2px;
+    font-size: 8px;
+  }
+
+  .action-panel {
+    padding: 3px;
+  }
+
+  .action-heading {
+    display: none;
+  }
+
+  .action-button {
+    height: 32px;
+    min-height: 32px;
+  }
+
+  .next-round-button {
+    height: 32px;
+    min-height: 32px;
+  }
+}
+
+/* =========================================
+   TELAS MUITO BAIXAS
+   ========================================= */
+
+@media (max-height: 560px) {
+  .casino-table {
+    height: 30dvh;
+    flex-basis: 30dvh;
+  }
+
+  .game-container {
+    gap: 3px;
+  }
+
+  .opponent-seat {
+    top: 5px;
+  }
+
+  .player-seat {
+    bottom: 4px;
+  }
+
+  .action-button,
+  .next-round-button {
+    height: 29px;
+    min-height: 29px;
+  }
+}
+
+/* ===== MESA E CARTAS UM POUCO MAIORES ===== */
+
+.casino-table {
+  height: clamp(235px, 46dvh, 390px);
+  flex-basis: 390px;
+}
+
+.playing-card {
+  width: clamp(36px, 8vw, 53px);
+  height: clamp(51px, 11vw, 74px);
+}
+
+.card-suit {
+  font-size: 31px;
+}
+
+@media (max-width: 600px) {
+  .casino-table {
+    height: clamp(230px, 45dvh, 360px);
+    flex-basis: 360px;
+  }
+
+  .playing-card {
+    width: clamp(34px, 9vw, 49px);
+    height: clamp(49px, 12vw, 69px);
+  }
+
+  .card-suit {
+    font-size: 25px;
+  }
+}
+
+@media (max-width: 380px) {
+  .playing-card {
+    width: 32px;
+    height: 47px;
+  }
+}
+
+@media (max-height: 700px) {
+  .casino-table {
+    height: 38dvh;
+    flex-basis: 38dvh;
+  }
+}
+
+@media (max-height: 560px) {
+  .casino-table {
+    height: 32dvh;
+    flex-basis: 32dvh;
+  }
+}
+
+/* =====================================
+   POKER AI - CARTAS COM GIRO 3D
+   ===================================== */
+
+.card-flip-scene {
+  perspective: 900px;
+  transform-style: preserve-3d;
+  background: transparent !important;
+  border: none !important;
+  overflow: visible !important;
+}
+
+.card-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 650ms cubic-bezier(.2,.75,.25,1);
+  border-radius: 6px;
+}
+
+.card-flip-inner.is-revealed {
+  transform: rotateY(180deg);
+}
+
+.card-flip-front,
+.card-flip-back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.card-flip-front {
+  transform: rotateY(180deg);
+  background: linear-gradient(135deg, #fff, #e7e5dd);
+  border: 1px solid #d5c9a8;
+  box-shadow: 0 3px 8px #0008;
+}
+
+.card-flip-back {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      #142d55,
+      #142d55 5px,
+      #244b80 5px,
+      #244b80 10px
+    );
+  border: 2px solid #d2aa59;
+  color: #f5d77c;
+  padding: 4px;
+  box-shadow: 0 3px 8px #0008;
+}
+
+.card-flip-back .card-back-inner {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border: 1px solid #d6ad55;
+  border-radius: 4px;
+  font-size: 23px;
+}
+
+.playing-card-face.red-card {
+  color: #d51e32;
+}
+
+.playing-card-face.black-card {
+  color: #171717;
+}
+
+/* =====================================
+   CONTROLE DE SOM
+   ===================================== */
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sound-toggle {
+  border: 1px solid #d2aa59;
+  background: linear-gradient(145deg, #193b2b, #10271d);
+  color: #f5d77c;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: .2s;
+}
+
+.sound-toggle:active {
+  transform: scale(.94);
+}
+
+@media (max-width: 480px) {
+  .header-controls {
+    gap: 5px;
+  }
+
+  .sound-toggle {
+    padding: 7px 8px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-flip-inner {
+    transition: none !important;
+  }
+}
+
