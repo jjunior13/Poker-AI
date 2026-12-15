@@ -93,3 +93,33 @@ export function iniciarPartida(): Partida {
   };
 }
 
+
+export type PartidaMultiplayer = {
+  jogadores: Record<
+    "jogador1" | "jogador2" | "jogador3" | "botMaster",
+    Carta[]
+  >;
+  comunitarias: Carta[];
+  baralho: Carta[];
+};
+
+// Inicia uma partida de Texas Hold'em para quatro participantes.
+export function iniciarPartidaMultiplayer(): PartidaMultiplayer {
+  const baralho = embaralhar(criarBaralho());
+
+  const jogadores = {
+    jogador1: baralho.slice(0, 2),
+    jogador2: baralho.slice(2, 4),
+    jogador3: baralho.slice(4, 6),
+    botMaster: baralho.slice(6, 8),
+  };
+
+  const comunitarias = baralho.slice(8, 13);
+  const restante = baralho.slice(13);
+
+  return {
+    jogadores,
+    comunitarias,
+    baralho: restante,
+  };
+}

@@ -1,6 +1,6 @@
 
 import { Carta, criarBaralho } from "./poker";
-import { avaliarMao, ResultadoMao } from "./avaliador";
+import { avaliarMao, compararResultados, ResultadoMao } from "./avaliador";
 
 export type AcaoBot = {
   acao: "fold" | "check" | "call" | "raise";
@@ -10,18 +10,7 @@ export type AcaoBot = {
 };
 
 function compararMaos(a: ResultadoMao, b: ResultadoMao): number {
-  if (a.categoria !== b.categoria) {
-    return a.categoria > b.categoria ? 1 : -1;
-  }
-
-  for (let i = 0; i < 5; i++) {
-    const va = a.desempate[i] ?? 0;
-    const vb = b.desempate[i] ?? 0;
-
-    if (va !== vb) return va > vb ? 1 : -1;
-  }
-
-  return 0;
+  return compararResultados(a, b);
 }
 
 function embaralhar<T>(itens: T[]): T[] {

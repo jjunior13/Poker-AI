@@ -1,0 +1,350 @@
+/* =========================================
+   POKER AI - MESA MULTIPLAYER
+   ========================================= */
+
+.multiplayer-page {
+  min-height: 100dvh;
+  width: 100%;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+  background: #080d0b;
+  overflow-x: hidden;
+}
+
+.multiplayer-header {
+  width: min(100%, 950px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.multiplayer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.multiplayer-brand-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #d1a75d;
+  border-radius: 12px;
+  color: #f6d77e;
+  font-size: 26px;
+}
+
+.multiplayer-brand h1 {
+  margin: 0;
+  color: #f6d77e;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.multiplayer-balance {
+  padding: 8px 14px;
+  border: 1px solid #b9934e;
+  border-radius: 10px;
+  background: #17241d;
+  color: #f6d77e;
+  font-weight: 800;
+}
+
+.multiplayer-table-container {
+  width: min(950px, 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.multiplayer-table {
+  position: relative;
+  width: 100%;
+  height: clamp(390px, 62dvh, 570px);
+  padding: 9px;
+  border: 5px solid #d1a75d;
+  border-radius: 48% / 30%;
+  background: linear-gradient(145deg, #a8793e, #24140b 55%, #82572c);
+  box-shadow: 0 15px 35px #000b, inset 0 0 20px #000;
+}
+
+.multiplayer-table-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 3px solid #0c5638;
+  border-radius: 48% / 30%;
+  background: radial-gradient(ellipse at center, #138456, #087044 55%, #03482d);
+  box-shadow: inset 0 0 80px #001e12;
+}
+
+.multiplayer-table-inner::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid #e2c27a65;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.multiplayer-seat {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid #d1a75d80;
+  border-radius: 12px;
+  background: #061b12d9;
+  box-shadow: 0 4px 12px #0008;
+}
+
+.multiplayer-seat-avatar {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid #e3c16e;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #365b9a, #121d37);
+  font-size: 21px;
+}
+
+.multiplayer-seat-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.multiplayer-seat-info strong {
+  color: #fff;
+  font-size: 12px;
+}
+
+.multiplayer-seat-info small {
+  color: #f6d77e;
+  font-size: 10px;
+}
+
+.multiplayer-seat.bot-master {
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.multiplayer-seat.jogador-1 {
+  top: 50%;
+  left: 8px;
+  transform: translateY(-50%);
+}
+
+.multiplayer-seat.jogador-2 {
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+}
+
+.multiplayer-seat.voce {
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.multiplayer-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(76%, 460px);
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  z-index: 1;
+}
+
+.multiplayer-pot {
+  padding: 7px 20px;
+  border: 1px solid #e3c16e;
+  border-radius: 20px;
+  background: #09271b;
+  color: #f6d77e;
+  text-align: center;
+  font-weight: 900;
+}
+
+.multiplayer-community {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.multiplayer-card {
+  width: clamp(35px, 7vw, 62px);
+  aspect-ratio: 5 / 7;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: #fff;
+  color: #171717;
+  box-shadow: 0 3px 8px #0008;
+  font-size: clamp(13px, 2.5vw, 22px);
+  font-weight: 900;
+}
+
+.multiplayer-card.red {
+  color: #d52835;
+}
+
+.multiplayer-round {
+  color: #f6d77e;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.multiplayer-actions {
+  width: min(950px, 100%);
+  padding: 14px;
+  border: 1px solid #b9934e;
+  border-radius: 14px;
+  background: #111d17;
+}
+
+.multiplayer-actions h2 {
+  margin: 0 0 12px;
+  color: #f6d77e;
+  font-size: 14px;
+}
+
+.multiplayer-action-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.multiplayer-action-button {
+  min-height: 44px;
+  border: 1px solid #d1a75d;
+  border-radius: 8px;
+  background: #183b29;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.multiplayer-action-button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.multiplayer-action-button.fold {
+  background: #64232a;
+}
+
+.multiplayer-message {
+  width: min(950px, 100%);
+  padding: 10px;
+  border-radius: 10px;
+  background: #17241d;
+  color: #f6d77e;
+  text-align: center;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .multiplayer-page {
+    padding: 6px;
+    gap: 8px;
+  }
+
+  .multiplayer-brand h1 {
+    font-size: 16px;
+  }
+
+  .multiplayer-balance {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+
+  .multiplayer-table {
+    height: clamp(370px, 58dvh, 470px);
+    border-width: 4px;
+    padding: 5px;
+  }
+
+  .multiplayer-seat {
+    padding: 5px;
+    gap: 4px;
+  }
+
+  .multiplayer-seat-avatar {
+    width: 29px;
+    height: 29px;
+    font-size: 16px;
+  }
+
+  .multiplayer-seat-info strong {
+    font-size: 10px;
+  }
+
+  .multiplayer-seat-info small {
+    font-size: 8px;
+  }
+
+  .multiplayer-seat.jogador-1 {
+    left: 3px;
+  }
+
+  .multiplayer-seat.jogador-2 {
+    right: 3px;
+  }
+
+  .multiplayer-center {
+    width: 76%;
+    gap: 9px;
+  }
+
+  .multiplayer-community {
+    gap: 3px;
+  }
+
+  .multiplayer-pot {
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+
+  .multiplayer-action-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .multiplayer-action-button {
+    min-height: 38px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 380px) {
+  .multiplayer-table {
+    height: 370px;
+  }
+
+  .multiplayer-seat-info strong {
+    font-size: 9px;
+  }
+
+  .multiplayer-seat-info small {
+    font-size: 7px;
+  }
+}
