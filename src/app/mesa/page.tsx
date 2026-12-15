@@ -1,10 +1,12 @@
 
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import Jogo from "./jogo";
 
 async function ConteudoMesa() {
+  await connection();
   const supabase = await createClient();
 
   // Verifica a autenticação
@@ -25,8 +27,9 @@ async function ConteudoMesa() {
     .single();
 
   if (erroPerfil || !perfil) {
+    console.error("Erro ao consultar perfil:", erroPerfil);
     throw new Error(
-      "Não foi possível carregar seu saldo de fichas."
+      "Não foi possível carregar seu saldo de fichas. Consulte os Runtime Logs."
     );
   }
 
