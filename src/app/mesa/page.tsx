@@ -21,20 +21,28 @@ async function ConteudoMesa() {
 
   // Consulta o saldo individual
   const { data: perfil, error: erroPerfil } = await supabase
-    .from("profiles")
-    .select("fichas")
+    .from("users")
+    .select("balance")
     .eq("id", user.id)
     .single();
 
   if (erroPerfil || !perfil) {
-    console.error("Erro ao consultar perfil:", erroPerfil);
+    console.error(
+      "ERRO DETALHADO DO PERFIL:",
+      JSON.stringify({
+        message: erroPerfil?.message,
+        code: erroPerfil?.code,
+        details: erroPerfil?.details,
+        hint: erroPerfil?.hint
+      }, null, 2)
+    );
     throw new Error(
       "Não foi possível carregar seu saldo de fichas. Consulte os Runtime Logs."
     );
   }
 
   return (
-    <Jogo fichasIniciais={Number(perfil.fichas)} />
+    <Jogo fichasIniciais={Number(perfil.balance)} />
   );
 }
 

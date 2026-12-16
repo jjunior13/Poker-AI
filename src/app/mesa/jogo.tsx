@@ -361,14 +361,6 @@ export default function Home({ fichasIniciais }: JogoProps) {
       </header>
 
       <section className="game-container">
-        <div className="bot-master-dealer">
-          <img
-            src="/images/bot-master.png"
-            alt="Bot Master"
-          />
-          <span>BOT MASTER</span>
-        </div>
-
         <div className="casino-table">
           <div className="table-wood">
             <div className="table-gold-ring">
