@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import ApoioPoker from "@/app/apoio-poker";
+import { nomeCarta } from "@/lib/poker";
 
-type Carta = { valor: number; naipe: string };
+type Carta = { valor: number; naipe: "♠" | "♥" | "♦" | "♣" };
 
 type Jogador = {
   id: string;
@@ -26,6 +28,7 @@ type Estado = {
   apostaAtual: number;
   aumentoMinimo: number;
   turnoId: string | null;
+  dealerId?: string | null;
   finalizada: boolean;
   rodadaConcluida: boolean;
 };
@@ -36,11 +39,49 @@ type Dados = {
   estado: Estado | null;
 };
 
-function nomeCarta(carta: Carta) {
-  const valores: Record<number, string> = {
-    11: "J", 12: "Q", 13: "K", 14: "A",
-  };
-  return `${valores[carta.valor] ?? carta.valor}${carta.naipe}`;
+function CartaVisual({ carta }: { carta?: Carta }) {
+  const vermelha = carta?.naipe === "♥" || carta?.naipe === "♦";
+
+  return (
+    <div className="playing-card card-flip-scene">
+      <div
+        key={carta ? nomeCarta(carta) : "carta-oculta"}
+        className={`card-flip-inner ${carta ? "is-revealed" : ""}`}
+      >
+        <div className="card-flip-back">
+          <div className="card-back-inner">♠</div>
+        </div>
+        <div
+          className={`card-flip-front playing-card-face ${
+            vermelha ? "red-card" : "black-card"
+          }`}
+        >
+          {carta && (
+            <>
+              <span className="card-corner">{nomeCarta(carta)}</span>
+              <span className="card-suit">{carta.naipe}</span>
+              <span className="card-corner card-corner-bottom">
+                {nomeCarta(carta)}
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Fichas({ quantidade }: { quantidade: number }) {
+  return (
+    <div className="player-chips">
+      <div className="chip-stack">
+        <span className="chip chip-red" />
+        <span className="chip chip-blue" />
+        <span className="chip chip-black" />
+      </div>
+      <strong>{quantidade.toLocaleString("pt-BR")}</strong>
+    </div>
+  );
 }
 
 export default function MesaOnline({ id }: { id: string }) {
@@ -61,9 +102,10 @@ export default function MesaOnline({ id }: { id: string }) {
       if (!resposta.ok) throw new Error(json.erro || "Erro ao carregar mesa.");
 
       setDados(json);
-      setMensagem("");
     } catch (erro) {
-      setMensagem(erro instanceof Error ? erro.message : "Falha de conexão.");
+      setMensagem(
+        erro instanceof Error ? erro.message : "Falha de conexão."
+      );
     } finally {
       setCarregando(false);
     }
@@ -124,206 +166,263 @@ export default function MesaOnline({ id }: { id: string }) {
   }
 
   if (carregando) {
-    return <main style={fundo}>Carregando mesa online...</main>;
+    return <main className="casino-page">Carregando mesa online...</main>;
   }
 
   const estado = dados?.estado;
   const eu = dados?.meuParticipanteId;
-  const minhaVez = !!estado && estado.turnoId === eu && !estado.finalizada;
-  const jogadorAtual = estado?.participantes.find((p) => p.id === eu);
-  const devido = estado && jogadorAtual
-    ? Math.max(0, estado.apostaAtual - jogadorAtual.aposta)
+  const humano = estado?.participantes.find((p) => p.id === eu);
+  const minhaVez = !!estado && !!humano &&
+    estado.turnoId === eu && !estado.finalizada;
+  const falta = estado && humano
+    ? Math.max(0, estado.apostaAtual - humano.aposta)
     : 0;
+  const semFichas = !!humano && humano.fichas <= 0;
+  const adversarios = estado?.participantes
+    .filter((p) => p.id !== eu)
+    .sort((a, b) => a.assento - b.assento) ?? [];
 
   return (
-    <main style={fundo}>
-      <section style={{ width: "min(950px, 100%)", margin: "0 auto" }}>
-        <header style={cabecalho}>
+    <main className="casino-page">
+      <header className="casino-header">
+        <div className="brand">
+          <div className="brand-icon">♠</div>
           <div>
-            <h1 style={{ color: "#f6d77e", margin: 0 }}>♠ POKER AI</h1>
-            <small>MULTIPLAYER ONLINE</small>
+            <h1>POKER <span>AI</span></h1>
+            <p>TEXAS HOLD'EM MULTIPLAYER</p>
           </div>
-          <button style={botaoSecundario} onClick={() => router.push("/multiplayer")}>
-            VOLTAR
+        </div>
+
+        <div className="header-controls">
+          <ApoioPoker />
+          <button
+            type="button"
+            className="sound-toggle"
+            onClick={() => router.push("/multiplayer")}
+          >
+            🚪 SAIR
           </button>
-        </header>
+          <div className="balance-box">
+            <span>SEU SALDO</span>
+            <strong>
+              🪙 {(humano?.fichas ?? 0).toLocaleString("pt-BR")}
+            </strong>
+          </div>
+        </div>
+      </header>
 
-        {mensagem && <p style={aviso}>{mensagem}</p>}
+      <section className="game-container">
+        <div className="casino-table">
+          <div className="table-wood">
+            <div className="table-gold-ring">
+              <div className="table-felt">
+                <div className="table-logo">♠ POKER AI ♠</div>
 
-        {!estado ? (
-          <section style={painel}>
-            <h2>Mesa aguardando início</h2>
-            <p>Os jogadores estão ocupando seus lugares.</p>
-            <button
-              style={botao}
-              disabled={processando || (dados?.mesa.status !== "aguardando" && dados?.mesa.status !== "em_andamento")}
-              onClick={() => void iniciar()}
-            >
-              {processando ? "AGUARDE..." : "INICIAR MÃO"}
-            </button>
-          </section>
-        ) : (
-          <>
-            <div style={painel}>
-              <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-                <strong>MÃO {estado.mao} · {estado.rodada}</strong>
-                <strong style={{ color: "#f6d77e" }}>POTE: {estado.pote}</strong>
-              </div>
-
-              <div style={mesaVisual}>
-                <div style={cartas}>
-                  {estado.comunitarias.length
-                    ? estado.comunitarias.map((c, i) => (
-                        <span key={i} style={carta}>{nomeCarta(c)}</span>
-                      ))
-                    : <span style={{ color: "#cbd5ce" }}>Aguardando cartas comunitárias</span>}
+                <div className="opponents-row">
+                  {adversarios.map((jogador) => (
+                    <div className="opponent-seat" key={jogador.id}>
+                      <div className="seat-avatar">
+                        {jogador.tipo === "bot" ? "🤖" : "👤"}
+                      </div>
+                      <div className="seat-info">
+                        <span>
+                          {jogador.tipo === "bot"
+                            ? "CHEFE DA MESA"
+                            : "ADVERSÁRIO"}
+                        </span>
+                        <strong>{jogador.nome}</strong>
+                        <small>
+                          {jogador.fichas.toLocaleString("pt-BR")} fichas
+                        </small>
+                        {jogador.allIn && <small>ALL-IN</small>}
+                        {jogador.desistiu && <small>FOLD</small>}
+                        {estado?.turnoId === jogador.id && (
+                          <small>VEZ DE JOGAR</small>
+                        )}
+                        {estado?.dealerId === jogador.id && (
+                          <small>DEALER</small>
+                        )}
+                      </div>
+                      <div className="opponent-cards">
+                        {[0, 1].map((i) => (
+                          <CartaVisual
+                            key={`${jogador.id}-${i}`}
+                            carta={jogador.cartas?.[i]}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <strong style={{ color: "#ffe29a", fontSize: 19 }}>
-                  {estado.pote} FICHAS
-                </strong>
-              </div>
-            </div>
 
-            <div style={grade}>
-              {estado.participantes.map((p) => (
-                <article key={p.id} style={{
-                  ...painel,
-                  border: p.id === estado.turnoId
-                    ? "2px solid #f6d77e"
-                    : "1px solid #42614c",
-                }}>
-                  <strong>{p.nome}{p.id === eu ? " (VOCÊ)" : ""}</strong>
-                  <p style={{ margin: "7px 0", color: "#f6d77e" }}>
-                    Assento {p.assento} · {p.fichas} fichas
-                  </p>
-                  <small>
-                    {p.desistiu ? "DESISTIU" : p.allIn ? "ALL-IN" : p.id === estado.turnoId ? "VEZ DE JOGAR" : "Aguardando"}
-                  </small>
-                  <div style={cartas}>
-                    {p.cartas.length
-                      ? p.cartas.map((c, i) => <span key={i} style={carta}>{nomeCarta(c)}</span>)
-                      : <span style={{ color: "#9eafa3" }}>🂠 🂠</span>}
+                <div className="community-area">
+                  <div className="pot-display">
+                    <span>POTE DA MESA</span>
+                    <strong>
+                      🪙 {(estado?.pote ?? 0).toLocaleString("pt-BR")}
+                    </strong>
+                    <div className="pot-chips">
+                      <i className="chip chip-red" />
+                      <i className="chip chip-blue" />
+                      <i className="chip chip-black" />
+                    </div>
                   </div>
-                </article>
-              ))}
+
+                  <div className="round-label">
+                    {estado?.rodada ?? "AGUARDANDO INÍCIO"}
+                  </div>
+
+                  <div className="community-cards">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <CartaVisual
+                        key={i}
+                        carta={estado?.comunitarias[i]}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="player-seat">
+                  <div className="player-cards">
+                    {(humano?.cartas ?? []).map((carta, i) => (
+                      <CartaVisual key={i} carta={carta} />
+                    ))}
+                  </div>
+
+                  <div className="player-profile">
+                    <div className="seat-avatar player-avatar">👤</div>
+                    <div className="seat-info">
+                      <span>JOGADOR</span>
+                      <strong>Você</strong>
+                      <small>
+                        {(humano?.fichas ?? 0).toLocaleString("pt-BR")} fichas
+                      </small>
+                      {humano?.allIn && <small>ALL-IN</small>}
+                      {humano?.desistiu && <small>FOLD</small>}
+                      {estado?.dealerId === eu && <small>DEALER</small>}
+                      {minhaVez && <small>SUA VEZ</small>}
+                    </div>
+                    <Fichas quantidade={humano?.fichas ?? 0} />
+                  </div>
+                </div>
+
+                <div className="table-watermark">TEXAS HOLD'EM</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="game-message">
+          <div className="message-indicator" />
+          <p>
+            {mensagem ||
+              (semFichas
+                ? "Fim de jogo! Você ficou sem fichas."
+                : !estado
+                  ? "Mesa pronta. Aguardando início da mão."
+                  : minhaVez
+                    ? "Sua vez de jogar!"
+                    : estado.finalizada
+                      ? "Mão finalizada."
+                      : "Aguardando a jogada do próximo participante...")}
+          </p>
+          <div className="game-stats">
+            <span>RODADA: {estado?.rodada ?? "AGUARDANDO"}</span>
+            <span>APOSTA ATUAL: {estado?.apostaAtual ?? 0}</span>
+            <span>SUA APOSTA: {humano?.aposta ?? 0}</span>
+          </div>
+        </div>
+
+        {!estado && (
+          <button
+            onClick={() => void iniciar()}
+            disabled={processando}
+            className="next-round-button"
+          >
+            {processando ? "AGUARDE..." : "♠ INICIAR MÃO"}
+          </button>
+        )}
+
+        {estado && !estado.finalizada && (
+          <section className="action-panel">
+            <div className="action-heading">
+              <span>♠</span> SUAS AÇÕES <span>♠</span>
             </div>
 
-            {minhaVez && (
-              <section style={painel}>
-                <h3 style={{ color: "#f6d77e", marginTop: 0 }}>Sua vez de jogar</h3>
-                <p>Para pagar: {devido} fichas</p>
-                <div style={botoes}>
-                  {devido === 0 ? (
-                    <button style={botao} disabled={processando} onClick={() => void jogar("CHECK")}>CHECK</button>
-                  ) : (
-                    <button style={botao} disabled={processando} onClick={() => void jogar("CALL")}>CALL {devido}</button>
-                  )}
-                  <button style={botao} disabled={processando} onClick={() => void jogar("FOLD")}>FOLD</button>
-                  <button style={botao} disabled={processando} onClick={() => void jogar("ALL_IN")}>ALL-IN</button>
-                </div>
-                <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
-                  <input
-                    type="number"
-                    min={estado.apostaAtual + estado.aumentoMinimo}
-                    value={aumento}
-                    onChange={(e) => setAumento(e.target.value)}
-                    style={campo}
-                  />
-                  <button
-                    style={botao}
-                    disabled={processando || !Number.isSafeInteger(Number(aumento))}
-                    onClick={() => void jogar("RAISE")}
-                  >
-                    AUMENTAR
-                  </button>
-                </div>
-              </section>
-            )}
+            <div className="action-grid">
+              <button
+                onClick={() => void jogar("CHECK")}
+                disabled={!minhaVez || falta > 0 || !!humano?.allIn || processando}
+                className="action-button check-button"
+              >
+                <span>✓</span> CHECK
+              </button>
 
-            {estado.finalizada && (
-              <section style={painel}>
-                <h3 style={{ color: "#f6d77e" }}>Mão finalizada</h3>
-                <button style={botao} disabled={processando} onClick={() => void iniciar()}>
-                  PRÓXIMA MÃO
-                </button>
-              </section>
-            )}
+              <button
+                onClick={() => void jogar("CALL")}
+                disabled={!minhaVez || falta === 0 || !!humano?.allIn || processando}
+                className="action-button call-button"
+              >
+                <span>🪙</span> CALL {falta > 0 ? falta : ""}
+              </button>
 
-            {!minhaVez && !estado.finalizada && (
-              <p style={{ textAlign: "center", color: "#f6d77e" }}>
-                {estado.turnoId ? "Aguardando a jogada do próximo participante..." : "Aguardando avanço da rodada..."}
-              </p>
-            )}
-          </>
+              <button
+                onClick={() => void jogar("RAISE")}
+                disabled={
+                  !minhaVez ||
+                  !!humano?.allIn ||
+                  processando ||
+                  !Number.isSafeInteger(Number(aumento)) ||
+                  Number(aumento) < estado.apostaAtual + estado.aumentoMinimo
+                }
+                className="action-button raise-button"
+              >
+                <span>⬆</span> RAISE {aumento}
+              </button>
+
+              <button
+                onClick={() => void jogar("ALL_IN")}
+                disabled={!minhaVez || !humano || humano.fichas <= 0 || !!humano.allIn || processando}
+                className="action-button raise-button"
+              >
+                <span>🔥</span> ALL-IN
+              </button>
+
+              <button
+                onClick={() => void jogar("FOLD")}
+                disabled={!minhaVez || processando}
+                className="action-button fold-button"
+              >
+                <span>✕</span> FOLD
+              </button>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 12 }}>
+              <input
+                type="number"
+                min={estado.apostaAtual + estado.aumentoMinimo}
+                value={aumento}
+                onChange={(e) => setAumento(e.target.value)}
+                aria-label="Valor do aumento"
+              />
+            </div>
+          </section>
         )}
-        <p style={{ textAlign: "center", color: "#9eafa3", fontSize: 12 }}>
-          Fichas virtuais gratuitas, sem valor monetário e sem resgate.
-        </p>
+
+        {estado?.finalizada && (
+          <button
+            onClick={() => void iniciar()}
+            disabled={processando || semFichas}
+            className="next-round-button"
+          >
+            {processando ? "AGUARDE..." : "♠ PRÓXIMA MÃO"}
+          </button>
+        )}
       </section>
+
+      <footer className="casino-footer">
+        ♠ POKER AI © 2026 — TEXAS HOLD'EM ♠
+      </footer>
     </main>
   );
 }
-
-const fundo: React.CSSProperties = {
-  minHeight: "100dvh", background: "#080d0b", color: "#fff",
-  padding: "16px 12px", fontFamily: "Arial, sans-serif",
-};
-
-const cabecalho: React.CSSProperties = {
-  display: "flex", justifyContent: "space-between",
-  alignItems: "center", marginBottom: 20,
-};
-
-const painel: React.CSSProperties = {
-  background: "#14251c", border: "1px solid #42614c",
-  borderRadius: 13, padding: 15, marginBottom: 14,
-};
-
-const mesaVisual: React.CSSProperties = {
-  minHeight: 150, marginTop: 16, border: "5px solid #a8793e",
-  borderRadius: "45% / 35%", background: "radial-gradient(ellipse, #138456, #03482d)",
-  display: "flex", flexDirection: "column", justifyContent: "center",
-  alignItems: "center", gap: 16, padding: 16,
-};
-
-const cartas: React.CSSProperties = {
-  display: "flex", justifyContent: "center", gap: 7, flexWrap: "wrap",
-  marginTop: 12,
-};
-
-const carta: React.CSSProperties = {
-  background: "#fff", color: "#172016", borderRadius: 6,
-  padding: "9px 8px", fontWeight: 900, minWidth: 28, textAlign: "center",
-};
-
-const grade: React.CSSProperties = {
-  display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(145px, 1fr))",
-  gap: 10,
-};
-
-const botao: React.CSSProperties = {
-  background: "#d5ad62", color: "#172016", border: 0,
-  borderRadius: 8, padding: "12px 15px", fontWeight: 900,
-  cursor: "pointer",
-};
-
-const botaoSecundario: React.CSSProperties = {
-  background: "#20352a", color: "#f6d77e",
-  border: "1px solid #657c69", borderRadius: 8,
-  padding: "10px 13px",
-};
-
-const botoes: React.CSSProperties = {
-  display: "flex", flexWrap: "wrap", gap: 9,
-};
-
-const campo: React.CSSProperties = {
-  width: 110, padding: 10, borderRadius: 8,
-  border: "1px solid #b9934e", background: "#08150e",
-  color: "#fff", fontSize: 16,
-};
-
-const aviso: React.CSSProperties = {
-  color: "#ffb0a8", background: "#351c19",
-  borderRadius: 8, padding: 12,
-};
