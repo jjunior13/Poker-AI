@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
+import ApoioPoker from "@/app/apoio-poker";
 import { nomeCarta } from "@/lib/poker";
 import type { Carta } from "@/lib/poker";
 import { iniciarMesaMultiplayer } from "@/lib/mesa-multiplayer";
@@ -334,6 +335,7 @@ export default function Home({ fichasIniciais }: JogoProps) {
         </div>
 
         <div className="header-controls">
+          <ApoioPoker />
           <button
             type="button"
             className="sound-toggle"

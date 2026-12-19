@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
+import ApoioPoker from "@/app/apoio-poker";
 
 export default function Home() {
   const router = useRouter();
@@ -41,7 +42,7 @@ export default function Home() {
           await supabase.auth.getSession();
 
         if (session) {
-          router.replace("/mesa");
+          router.replace("/modos");
           router.refresh();
         } else {
           setMensagem(
@@ -58,7 +59,7 @@ export default function Home() {
 
         if (error) throw error;
 
-        router.replace("/mesa");
+        router.replace("/modos");
         router.refresh();
       }
     } catch (erro) {
@@ -164,6 +165,8 @@ export default function Home() {
                 : "CRIAR CONTA"}
           </button>
         </form>
+
+        <ApoioPoker />
 
         <p className="auth-footer">
           ♠ POKER AI © 2026

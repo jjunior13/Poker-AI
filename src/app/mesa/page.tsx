@@ -21,8 +21,8 @@ async function ConteudoMesa() {
 
   // Consulta o saldo individual
   const { data: perfil, error: erroPerfil } = await supabase
-    .from("users")
-    .select("balance")
+    .from("profiles")
+    .select("fichas")
     .eq("id", user.id)
     .single();
 
@@ -42,7 +42,7 @@ async function ConteudoMesa() {
   }
 
   return (
-    <Jogo fichasIniciais={Number(perfil.balance)} />
+    <Jogo fichasIniciais={Number(perfil.fichas)} />
   );
 }
 
