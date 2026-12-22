@@ -1,0 +1,76 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/utils/supabase/admin";
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    request.headers.get("cookie");
+    const { id } = await params;
+
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      return NextResponse.json({ erro: "Mesa inválida." }, { status: 400 });
+    }
+
+    const supabase = await createClient();
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+
+    if (authError || !auth.user) {
+      return NextResponse.json({ erro: "Autenticação necessária." }, { status: 401 });
+    }
+
+    const admin = createAdminClient();
+
+    const { error: sairError } = await admin
+      .from("mesa_participantes")
+      .update({ status: "saiu" })
+      .eq("mesa_id", id)
+      .eq("usuario_id", auth.user.id)
+      .eq("tipo", "humano")
+      .eq("status", "ativo");
+
+    if (sairError) throw sairError;
+
+    const limite = new Date(Date.now() - 60_000).toISOString();
+
+    const { data: restantes, error: restantesError } = await admin
+      .from("mesa_participantes")
+      .select("id")
+      .eq("mesa_id", id)
+      .eq("tipo", "humano")
+      .eq("status", "ativo")
+      .gte("ultima_atividade", limite);
+
+    if (restantesError) throw restantesError;
+
+    if (!restantes || restantes.length === 0) {
+      const { error: mesaError } = await admin
+        .from("mesas")
+        .update({
+          status: "encerrada",
+          atualizada_em: new Date().toISOString(),
+        })
+        .eq("id", id);
+
+      if (mesaError) throw mesaError;
+
+      const { error: participantesError } = await admin
+        .from("mesa_participantes")
+        .update({ status: "saiu" })
+        .eq("mesa_id", id)
+        .neq("status", "saiu");
+
+      if (participantesError) throw participantesError;
+    }
+
+    return NextResponse.json({ sucesso: true });
+  } catch (error) {
+    console.error("Erro ao sair da mesa:", error);
+    return NextResponse.json(
+      { erro: "Não foi possível sair da mesa." },
+      { status: 500 }
+    );
+  }
+}

@@ -1,0 +1,105 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/utils/supabase/admin";
+
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    request.headers.get("cookie");
+    const { id } = await params;
+
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    ) {
+      return NextResponse.json(
+        { erro: "Identificador da mesa inválido." },
+        { status: 400 }
+      );
+    }
+
+    const supabase = await createClient();
+    const { data: auth, error: authError } =
+      await supabase.auth.getUser();
+
+    if (authError || !auth.user) {
+      return NextResponse.json(
+        { erro: "Autenticação necessária." },
+        { status: 401 }
+      );
+    }
+
+    const admin = createAdminClient();
+
+    const { data: meuParticipante, error: participacaoError } =
+      await admin
+        .from("mesa_participantes")
+        .select("id")
+        .eq("mesa_id", id)
+        .eq("usuario_id", auth.user.id)
+        .eq("tipo", "humano")
+        .neq("status", "saiu")
+        .limit(1)
+        .maybeSingle();
+
+    if (participacaoError) {
+      throw participacaoError;
+    }
+
+    if (!meuParticipante) {
+      return NextResponse.json(
+        { erro: "Você não participa desta mesa." },
+        { status: 403 }
+      );
+    }
+
+    const { data: mesa, error: mesaError } = await admin
+      .from("mesas")
+      .select(
+        "id, status, max_humanos, mao_atual, versao, criada_em, atualizada_em"
+      )
+      .eq("id", id)
+      .maybeSingle();
+
+    if (mesaError) {
+      throw mesaError;
+    }
+
+    if (!mesa) {
+      return NextResponse.json(
+        { erro: "Mesa não encontrada." },
+        { status: 404 }
+      );
+    }
+
+    const { data: participantes, error: participantesError } =
+      await admin
+        .from("mesa_participantes")
+        .select(
+          "id, tipo, bot_key, assento, nome_exibicao, fichas, status"
+        )
+        .eq("mesa_id", id)
+        .neq("status", "saiu")
+        .order("assento", { ascending: true });
+
+    if (participantesError) {
+      throw participantesError;
+    }
+
+    return NextResponse.json({
+      sucesso: true,
+      mesa,
+      meuParticipanteId: meuParticipante.id,
+      participantes: participantes ?? [],
+    });
+  } catch (error) {
+    console.error("Erro ao consultar mesa multiplayer:", error);
+
+    return NextResponse.json(
+      { erro: "Não foi possível consultar a mesa." },
+      { status: 500 }
+    );
+  }
+}
