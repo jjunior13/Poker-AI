@@ -335,7 +335,7 @@ export default function Home({ fichasIniciais }: JogoProps) {
         </div>
 
         <div className="header-controls">
-          <ApoioPoker />
+          <ApoioPoker showTerms={false} />
           <button
             type="button"
             className="sound-toggle"
@@ -343,6 +343,14 @@ export default function Home({ fichasIniciais }: JogoProps) {
             aria-label={somAtivo ? "Desativar som" : "Ativar som"}
           >
             {somAtivo ? "🔊 SOM" : "🔇 MUDO"}
+          </button>
+
+          <button
+            type="button"
+            className="sound-toggle"
+            onClick={() => router.push("/modos")}
+          >
+            ↩ VOLTAR AO LOBBY
           </button>
 
           <button

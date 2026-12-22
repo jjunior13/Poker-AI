@@ -2494,3 +2494,74 @@ button:disabled {
   }
 }
 
+
+/* COMEMORAÇÃO DO VENCEDOR */
+.winner-celebration {
+  position: relative;
+  overflow: hidden;
+  margin: 16px auto;
+  padding: 22px 12px;
+  text-align: center;
+  border: 2px solid #f5c542;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #302000, #72500b, #302000);
+  color: #fff4bd;
+  box-shadow: 0 0 25px #f5c54288;
+  animation: winnerPulse 1.5s ease-in-out infinite alternate;
+}
+
+.winner-celebration strong {
+  display: block;
+  font-size: 1.25rem;
+  color: #ffe477;
+}
+
+.winner-celebration p {
+  margin: 9px 0;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.winner-confetti {
+  font-size: 1.8rem;
+  animation: winnerConfetti 1s ease-in-out infinite alternate;
+}
+
+.winner-trophy {
+  font-size: 2rem;
+  animation: winnerTrophy 1s ease-in-out infinite alternate;
+}
+
+@keyframes winnerPulse {
+  from { transform: scale(1); box-shadow: 0 0 12px #f5c54266; }
+  to { transform: scale(1.015); box-shadow: 0 0 30px #f5c542cc; }
+}
+
+@keyframes winnerConfetti {
+  from { transform: translateY(-5px) rotate(-4deg); }
+  to { transform: translateY(5px) rotate(4deg); }
+}
+
+@keyframes winnerTrophy {
+  from { transform: scale(1); }
+  to { transform: scale(1.2); }
+}
+
+/* Lembrete discreto de turno */
+.turn-reminder {
+  width: fit-content;
+  margin: 3px auto;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #a98a4a22;
+  border: 1px solid #a98a4a70;
+  color: #e3c16e;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  animation: turn-reminder-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes turn-reminder-pulse {
+  50% { opacity: 0.55; }
+}

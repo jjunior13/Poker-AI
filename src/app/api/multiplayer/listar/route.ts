@@ -41,19 +41,44 @@ export async function GET(request: Request) {
     const { data: participantes, error: participantesError } =
       await admin
         .from("mesa_participantes")
-        .select("mesa_id, tipo, status")
+        .select("id,mesa_id,usuario_id,tipo,status,ultima_atividade")
         .in("mesa_id", ids)
         .eq("tipo", "humano")
         .neq("status", "saiu");
 
-    if (participantesError) {
-      throw participantesError;
+    if (participantesError) throw participantesError;
+
+    const limite = Date.now() - 60_000;
+    const online = (participantes ?? []).filter(
+      (p) => new Date(p.ultima_atividade).getTime() >= limite
+    );
+    const offline = (participantes ?? []).filter(
+      (p) => new Date(p.ultima_atividade).getTime() < limite
+    );
+
+    const mesasSemHumanos = ids.filter(
+      (mesaId) => !online.some((p) => p.mesa_id === mesaId)
+    );
+
+    if (mesasSemHumanos.length > 0) {
+      const { error } = await admin
+        .from("mesas")
+        .update({ status: "encerrada", atualizada_em: new Date().toISOString() })
+        .in("id", mesasSemHumanos);
+      if (error) throw error;
+
+      await admin
+        .from("mesa_participantes")
+        .update({ status: "saiu" })
+        .in("mesa_id", mesasSemHumanos)
+        .neq("status", "saiu");
     }
 
     const mesasDisponiveis = (mesas ?? [])
+      .filter((mesa) => !mesasSemHumanos.includes(mesa.id))
       .map((mesa) => {
-        const totalHumanos = (participantes ?? []).filter(
-          (participante) => participante.mesa_id === mesa.id
+        const totalHumanos = online.filter(
+          (p) => p.mesa_id === mesa.id
         ).length;
 
         return {
@@ -65,7 +90,12 @@ export async function GET(request: Request) {
           vagas: Math.max(0, mesa.max_humanos - totalHumanos),
         };
       })
-      .filter((mesa) => mesa.vagas > 0);
+      .filter((mesa) =>
+        mesa.vagas > 0 ||
+        online.some(
+          (p) => p.mesa_id === mesa.id && p.usuario_id === auth.user.id
+        )
+      );
 
     return NextResponse.json({
       sucesso: true,

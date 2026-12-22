@@ -43,6 +43,7 @@ export type EstadoOnline = {
   cartasQueimadas: CartaOnline[];
   finalizada: boolean;
   rodadaConcluida: boolean;
+  resultadoMao?: string;
   jogadoresAtuaram: string[];
   apostasQuandoAgiram: Record<string, number>;
 };
@@ -367,6 +368,13 @@ export function finalizarShowdownOnline(
     turnoId: null,
     rodadaConcluida: true,
     finalizada: true,
+    resultadoMao: [...premios.entries()]
+      .filter(([, valor]) => valor > 0)
+      .map(([id]) => {
+        const jogador = estado.participantes.find((p) => p.id === id)!;
+        return `${jogador.nome}: ${resultados.get(id)?.nome ?? "Vitória"}`;
+      })
+      .join(" | "),
   };
 }
 
@@ -632,6 +640,109 @@ export function executarAcaoOnline(args: {
     }
 
     const jaAtuou = proximo.jogadoresAtuaram.includes(candidato.id);
+    const apostaRegistrada =
+      proximo.apostasQuandoAgiram[candidato.id];
+
+    const precisaAgir =
+      !jaAtuou ||
+      apostaRegistrada === undefined ||
+      apostaRegistrada < proximo.apostaAtual ||
+      candidato.aposta < proximo.apostaAtual;
+
+    if (precisaAgir) {
+      proximoJogador = candidato;
+      break;
+    }
+  }
+
+  if (!proximoJogador) {
+    proximo.turnoId = null;
+    proximo.rodadaConcluida = true;
+  } else {
+    proximo.turnoId = proximoJogador.id;
+  }
+
+  return proximo;
+}
+
+
+
+export function desistirParticipanteOnline(args: {
+  estado: EstadoOnline;
+  participanteId: string;
+}): EstadoOnline {
+  const estado = args.estado;
+
+  const proximo: EstadoOnline = {
+    ...estado,
+    participantes: estado.participantes.map((p) => ({
+      ...p,
+      cartas: [...p.cartas],
+    })),
+    comunitarias: [...estado.comunitarias],
+    baralho: [...estado.baralho],
+    cartasQueimadas: [...estado.cartasQueimadas],
+    jogadoresAtuaram: [...estado.jogadoresAtuaram],
+    apostasQuandoAgiram: { ...estado.apostasQuandoAgiram },
+  };
+
+  const jogador = proximo.participantes.find(
+    (p) => p.id === args.participanteId,
+  );
+
+  if (!jogador) {
+    throw new Error("Participante não encontrado.");
+  }
+
+  if (jogador.desistiu) {
+    return proximo;
+  }
+
+  jogador.desistiu = true;
+
+  if (proximo.finalizada) {
+    return proximo;
+  }
+
+  const jogadoresAtivos = proximo.participantes.filter(
+    (p) => !p.desistiu,
+  );
+
+  if (jogadoresAtivos.length === 1) {
+    return finalizarSemShowdownOnline(proximo);
+  }
+
+  if (proximo.turnoId !== jogador.id) {
+    return proximo;
+  }
+
+  let proximoJogador: ParticipanteOnline | null = null;
+
+  const inicio = proximo.participantes.findIndex(
+    (p) => p.id === jogador.id,
+  );
+
+  for (
+    let passo = 1;
+    passo <= proximo.participantes.length;
+    passo++
+  ) {
+    const indice =
+      (inicio + passo) % proximo.participantes.length;
+
+    const candidato = proximo.participantes[indice];
+
+    if (
+      candidato.desistiu ||
+      candidato.allIn ||
+      candidato.fichas <= 0
+    ) {
+      continue;
+    }
+
+    const jaAtuou = proximo.jogadoresAtuaram.includes(
+      candidato.id,
+    );
     const apostaRegistrada =
       proximo.apostasQuandoAgiram[candidato.id];
 

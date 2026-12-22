@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/utils/supabase/client";
 
 type Mesa = {
   id: string;
@@ -14,6 +15,19 @@ type Mesa = {
 
 export default function Lobby() {
   const router = useRouter();
+
+  async function sair() {
+    const supabase = createClient();
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      setMensagem("Não foi possível sair da conta.");
+      return;
+    }
+
+    router.replace("/");
+    router.refresh();
+  }
   const [mesas, setMesas] = useState<Mesa[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [processando, setProcessando] = useState(false);
@@ -97,9 +111,14 @@ export default function Lobby() {
             <h1 style={{ color: "#f6d77e", margin: 0 }}>♠ POKER AI</h1>
             <small style={{ color: "#b9c5bd" }}>MULTIPLAYER ONLINE</small>
           </div>
-          <button onClick={() => router.push("/mesa")} style={botaoSecundario}>
-            Jogo local
-          </button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button onClick={() => router.push("/mesa")} style={botaoSecundario}>
+              Jogo local
+            </button>
+            <button onClick={sair} style={botaoSecundario}>
+              🚪 SAIR
+            </button>
+          </div>
         </header>
 
         <section style={{

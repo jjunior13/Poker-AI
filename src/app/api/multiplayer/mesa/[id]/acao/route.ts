@@ -8,6 +8,7 @@ import {
 } from "@/lib/motor-online";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
+import { processarBotsOnline } from "@/lib/processar-bots-online";
 
 export async function POST(
   request: Request,
@@ -119,8 +120,15 @@ export async function POST(
       }
     }
 
+    const resultadoBots = processarBotsOnline(estado);
+    estado = resultadoBots.estado;
+
+    if (estado.finalizada) {
+      evento = "mao_finalizada";
+    }
+
     const { data: salvo, error: salvarErro } = await admin.rpc(
-      "salvar_estado_online",
+      "salvar_estado_online_v2",
       {
         p_mesa_id: id,
         p_usuario_id: auth.user.id,
@@ -134,6 +142,7 @@ export async function POST(
           participante_id: meuParticipante.id,
           rodada: estado.rodada,
           finalizada: estado.finalizada,
+          acoes_bot: resultadoBots.acoes,
         },
         p_nova_mao: false,
       }

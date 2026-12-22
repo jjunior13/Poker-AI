@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { iniciarMaoOnline } from "@/lib/motor-online";
+import { processarBotsOnline } from "@/lib/processar-bots-online";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 
@@ -39,6 +40,13 @@ export async function GET(
     if (!meuParticipante) {
       return NextResponse.json({ erro: "Você não possui assento ativo nesta mesa." }, { status: 403 });
     }
+
+    const { error: presencaError } = await admin
+      .from("mesa_participantes")
+      .update({ ultima_atividade: new Date().toISOString() })
+      .eq("id", meuParticipante.id);
+
+    if (presencaError) throw presencaError;
 
     const { data: mesa, error: mesaError } = await admin
       .from("mesas")
@@ -89,7 +97,9 @@ export async function GET(
           const jogador = item as Record<string, unknown>;
           return {
             id: jogador.id,
-            nome: jogador.nome,
+            nome: participantes?.find(
+              (atual) => atual.id === jogador.id
+            )?.nome_exibicao ?? jogador.nome,
             tipo: jogador.tipo,
             fichas: jogador.fichas,
             assento: jogador.assento,
@@ -113,6 +123,7 @@ export async function GET(
         turnoId: estado.turnoId,
         finalizada: estado.finalizada,
         rodadaConcluida: estado.rodadaConcluida,
+        resultadoMao: estado.resultadoMao,
         jogadoresAtuaram: estado.jogadoresAtuaram,
         apostasQuandoAgiram: estado.apostasQuandoAgiram,
       };
@@ -298,7 +309,7 @@ export async function POST(
       throw new Error("Número de mão inválido.");
     }
 
-    const estado = iniciarMaoOnline({
+    const estadoInicial = iniciarMaoOnline({
       mao: numeroMao,
       participantes: jogadores,
       dealerAnteriorId:
@@ -307,23 +318,24 @@ export async function POST(
           : null,
     });
 
-    const { data, error: salvarErro } = await admin.rpc(
-      "salvar_estado_online",
+    const { data: inicioSalvo, error: salvarErro } = await admin.rpc(
+      "salvar_estado_online_v2",
       {
         p_mesa_id: id,
         p_usuario_id: auth.user.id,
         p_versao_esperada: versao,
         p_mao_numero: numeroMao,
-        p_estado: estado,
+        p_estado: estadoInicial,
         p_evento: "mao_iniciada",
         p_participante_id: meuParticipante.id,
         p_detalhes: {
-          participantes: estado.participantes.map((p) => ({
+          participantes: estadoInicial.participantes.map((p) => ({
             id: p.id,
             assento: p.assento,
             tipo: p.tipo,
           })),
-          dealer_id: estado.dealerId,
+          dealer_id: estadoInicial.dealerId,
+          acoes_bot: [],
         },
         p_nova_mao: true,
       }
@@ -331,24 +343,78 @@ export async function POST(
 
     if (salvarErro) {
       console.error("Erro ao salvar início da mão:", salvarErro);
-
       return NextResponse.json(
         { erro: "Não foi possível iniciar a mão. Atualize a mesa." },
         { status: 409 }
       );
     }
 
-    const resultado = data as {
+    const confirmacaoInicio = inicioSalvo as {
       sucesso?: boolean;
       versao?: number;
       mao_atual?: number;
     } | null;
 
-    if (!resultado || resultado.sucesso !== true) {
+    if (
+      !confirmacaoInicio?.sucesso ||
+      typeof confirmacaoInicio.versao !== "number"
+    ) {
       return NextResponse.json(
         { erro: "O banco não confirmou o início da mão." },
         { status: 409 }
       );
+    }
+
+    const resultadoBots = processarBotsOnline(estadoInicial);
+    let estado = estadoInicial;
+    let versaoFinal = confirmacaoInicio.versao;
+
+    if (resultadoBots.acoes.length > 0) {
+      estado = resultadoBots.estado;
+
+      const { data: botSalvo, error: erroBot } = await admin.rpc(
+        "salvar_estado_online_v2",
+        {
+          p_mesa_id: id,
+          p_usuario_id: auth.user.id,
+          p_versao_esperada: confirmacaoInicio.versao,
+          p_mao_numero: numeroMao,
+          p_estado: estado,
+          p_evento: estado.finalizada ? "mao_finalizada" : "acao_jogador",
+          p_participante_id: meuParticipante.id,
+          p_detalhes: {
+            acao: "bot_automatico",
+            rodada: estado.rodada,
+            finalizada: estado.finalizada,
+            acoes_bot: resultadoBots.acoes,
+          },
+          p_nova_mao: false,
+        }
+      );
+
+      if (erroBot) {
+        console.error("Erro ao salvar ação inicial do bot:", erroBot);
+        return NextResponse.json(
+          { erro: "A mão foi iniciada, mas a ação do bot não foi confirmada. Atualize a mesa." },
+          { status: 409 }
+        );
+      }
+
+      const confirmacaoBot = botSalvo as {
+        sucesso?: boolean;
+        versao?: number;
+      } | null;
+
+      if (!confirmacaoBot?.sucesso) {
+        return NextResponse.json(
+          { erro: "O banco não confirmou a ação inicial do bot." },
+          { status: 409 }
+        );
+      }
+
+      if (typeof confirmacaoBot.versao === "number") {
+        versaoFinal = confirmacaoBot.versao;
+      }
     }
 
     const estadoPublico = {
@@ -375,8 +441,8 @@ export async function POST(
 
     return NextResponse.json({
       sucesso: true,
-      versao: resultado.versao,
-      mao_atual: resultado.mao_atual,
+      versao: versaoFinal,
+      mao_atual: numeroMao,
       meuParticipanteId: meuParticipante.id,
       estado: estadoPublico,
     });

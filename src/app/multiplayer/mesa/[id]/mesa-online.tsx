@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import ApoioPoker from "@/app/apoio-poker";
+import { createClient } from "@/utils/supabase/client";
 import { nomeCarta } from "@/lib/poker";
 
 type Carta = { valor: number; naipe: "♠" | "♥" | "♦" | "♣" };
@@ -31,13 +32,60 @@ type Estado = {
   dealerId?: string | null;
   finalizada: boolean;
   rodadaConcluida: boolean;
+  resultadoMao?: string;
 };
 
 type Dados = {
   mesa: { status: string; mao_atual: number };
   meuParticipanteId: string;
+  participantes: {
+    id: string;
+    tipo: string;
+    assento: number;
+    nome_exibicao: string | null;
+    fichas: number;
+    status: string;
+  }[];
   estado: Estado | null;
 };
+
+type TipoSom =
+  | "carta" | "check" | "call" | "raise"
+  | "allin" | "fold" | "vitoria" | "derrota";
+
+function emitirSom(contexto: AudioContext, tipo: TipoSom) {
+  const sequencias: Record<TipoSom, number[]> = {
+    carta: [520, 760],
+    check: [620],
+    call: [520, 720],
+    raise: [440, 620, 880],
+    allin: [330, 520, 780, 1050],
+    fold: [480, 300],
+    vitoria: [523, 659, 784, 1047],
+    derrota: [392, 330, 262],
+  };
+
+  const frequencias = sequencias[tipo];
+  const duracao = tipo === "carta" ? 0.075 : 0.13;
+
+  frequencias.forEach((frequencia, indice) => {
+    const inicio = contexto.currentTime + indice * duracao;
+    const oscilador = contexto.createOscillator();
+    const volume = contexto.createGain();
+
+    oscilador.type = tipo === "carta" ? "triangle" : "sine";
+    oscilador.frequency.setValueAtTime(frequencia, inicio);
+    volume.gain.setValueAtTime(0.0001, inicio);
+    volume.gain.exponentialRampToValueAtTime(0.12, inicio + 0.015);
+    volume.gain.exponentialRampToValueAtTime(0.0001, inicio + duracao * 0.9);
+
+    oscilador.connect(volume);
+    volume.connect(contexto.destination);
+    oscilador.start(inicio);
+    oscilador.stop(inicio + duracao);
+  });
+}
+
 
 function CartaVisual({ carta }: { carta?: Carta }) {
   const vermelha = carta?.naipe === "♥" || carta?.naipe === "♦";
@@ -91,6 +139,71 @@ export default function MesaOnline({ id }: { id: string }) {
   const [processando, setProcessando] = useState(false);
   const [mensagem, setMensagem] = useState("");
   const [aumento, setAumento] = useState("20");
+  const [lembreteVez, setLembreteVez] = useState(false);
+
+  const [somAtivo, setSomAtivo] = useState(true);
+  const contextoAudio = useRef<AudioContext | null>(null);
+  const cartasAnteriores = useRef(0);
+  const resultadoAnterior = useRef<string | null>(null);
+
+  async function sair() {
+    try {
+      const resposta = await fetch(`/api/multiplayer/mesa/${id}/sair`, {
+        method: "POST",
+      });
+
+      if (!resposta.ok) {
+        setMensagem("Não foi possível sair da mesa.");
+        return;
+      }
+
+      const supabase = createClient();
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        setMensagem("Não foi possível sair da conta.");
+        return;
+      }
+
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setMensagem("Falha ao sair da mesa. Tente novamente.");
+    }
+  }
+
+  function prepararAudio() {
+    if (typeof window === "undefined") return null;
+
+    if (!contextoAudio.current) {
+      const AudioContextClass = window.AudioContext;
+      if (!AudioContextClass) return null;
+      contextoAudio.current = new AudioContextClass();
+    }
+
+    if (contextoAudio.current.state === "suspended") {
+      void contextoAudio.current.resume();
+    }
+
+    return contextoAudio.current;
+  }
+
+  function tocarSom(tipo: TipoSom) {
+    if (!somAtivo) return;
+    const contexto = prepararAudio();
+    if (contexto) emitirSom(contexto, tipo);
+  }
+
+  function alternarSom() {
+    if (!somAtivo) {
+      const contexto = prepararAudio();
+      if (contexto) void contexto.resume();
+      setSomAtivo(true);
+    } else {
+      setSomAtivo(false);
+    }
+  }
+
 
   const atualizar = useCallback(async () => {
     try {
@@ -116,6 +229,70 @@ export default function MesaOnline({ id }: { id: string }) {
     const intervalo = window.setInterval(() => void atualizar(), 2500);
     return () => window.clearInterval(intervalo);
   }, [atualizar]);
+
+  useEffect(() => {
+    const minhaVezAgora =
+      !!dados?.estado &&
+      !!dados?.meuParticipanteId &&
+      dados.estado.turnoId === dados.meuParticipanteId &&
+      !dados.estado.finalizada;
+
+    setLembreteVez(false);
+    if (!minhaVezAgora) return;
+
+    const temporizador = window.setTimeout(
+      () => setLembreteVez(true),
+      30000
+    );
+
+    return () => window.clearTimeout(temporizador);
+  }, [
+    dados?.estado?.turnoId,
+    dados?.estado?.finalizada,
+    dados?.meuParticipanteId,
+  ]);
+
+
+  useEffect(() => {
+    if (!dados?.estado || !somAtivo) return;
+
+    const estadoAtual = dados.estado;
+    const quantidade = estadoAtual.comunitarias.length +
+      (estadoAtual.participantes.find((p) => p.id === dados.meuParticipanteId)?.cartas.length ?? 0);
+
+    if (quantidade > cartasAnteriores.current) {
+      const novas = quantidade - cartasAnteriores.current;
+      for (let i = 0; i < novas; i++) {
+        window.setTimeout(() => tocarSom("carta"), i * 150);
+      }
+    }
+    cartasAnteriores.current = quantidade;
+
+    const meuJogador = estadoAtual.participantes.find(
+      (p) => p.id === dados.meuParticipanteId
+    );
+
+    if (estadoAtual.finalizada && estadoAtual.resultadoMao) {
+      const resultado = `${estadoAtual.mao}-${estadoAtual.resultadoMao}`;
+
+      if (resultadoAnterior.current !== resultado) {
+        resultadoAnterior.current = resultado;
+        const ganhadores = estadoAtual.resultadoMao.split(" | ");
+
+        if (ganhadores.length === 1) {
+          const vencedor = estadoAtual.participantes.find(
+            (p) => ganhadores[0].startsWith(`${p.nome}:`)
+          );
+
+          if (vencedor) {
+            tocarSom(vencedor.id === meuJogador?.id ? "vitoria" : "derrota");
+          }
+        }
+      }
+    } else {
+      resultadoAnterior.current = null;
+    }
+  }, [dados, somAtivo]);
 
   async function iniciar() {
     setProcessando(true);
@@ -154,7 +331,17 @@ export default function MesaOnline({ id }: { id: string }) {
 
       const json = await resposta.json();
 
+
       if (!resposta.ok) throw new Error(json.erro || "Jogada não aceita.");
+
+      const sons: Record<string, TipoSom> = {
+        CHECK: "check",
+        CALL: "call",
+        RAISE: "raise",
+        FOLD: "fold",
+        ALL_IN: "allin",
+      };
+      if (sons[acao]) tocarSom(sons[acao]);
 
       await atualizar();
     } catch (erro) {
@@ -171,16 +358,43 @@ export default function MesaOnline({ id }: { id: string }) {
 
   const estado = dados?.estado;
   const eu = dados?.meuParticipanteId;
+  const participantesMesa = dados?.participantes ?? [];
   const humano = estado?.participantes.find((p) => p.id === eu);
+  const participanteEu = participantesMesa.find((p) => p.id === eu);
+  const fichasEu = humano?.fichas ?? participanteEu?.fichas ?? 0;
+  const aguardandoProximaRodada =
+    !!estado && !!eu &&
+    !estado.participantes.some((p) => p.id === eu);
   const minhaVez = !!estado && !!humano &&
     estado.turnoId === eu && !estado.finalizada;
   const falta = estado && humano
     ? Math.max(0, estado.apostaAtual - humano.aposta)
     : 0;
   const semFichas = !!humano && humano.fichas <= 0;
-  const adversarios = estado?.participantes
+  const partesResultado = estado?.resultadoMao?.split(" | ") ?? [];
+  const vencedorUnico =
+    estado?.finalizada && partesResultado.length === 1
+      ? estado.participantes.find(
+          (p) => partesResultado[0].startsWith(`${p.nome}:`)
+        ) ?? null
+      : null;
+  const adversarios = participantesMesa
     .filter((p) => p.id !== eu)
-    .sort((a, b) => a.assento - b.assento) ?? [];
+    .map((p) => {
+      const emJogo = estado?.participantes.find((j) => j.id === p.id);
+      return {
+        id: p.id,
+        nome: p.nome_exibicao ?? emJogo?.nome ?? "Jogador",
+        tipo: p.tipo,
+        fichas: p.fichas,
+        assento: p.assento,
+        cartas: emJogo?.cartas ?? [],
+        aposta: emJogo?.aposta ?? 0,
+        desistiu: emJogo?.desistiu ?? false,
+        allIn: emJogo?.allIn ?? false,
+      };
+    })
+    .sort((a, b) => a.assento - b.assento);
 
   return (
     <main className="casino-page">
@@ -194,18 +408,32 @@ export default function MesaOnline({ id }: { id: string }) {
         </div>
 
         <div className="header-controls">
-          <ApoioPoker />
+          <ApoioPoker showTerms={false} />
+          <button
+            type="button"
+            className="sound-toggle"
+            onClick={alternarSom}
+          >
+            {somAtivo ? "🔊 SOM" : "🔇 MUDO"}
+          </button>
           <button
             type="button"
             className="sound-toggle"
             onClick={() => router.push("/multiplayer")}
+          >
+            LOBBY
+          </button>
+          <button
+            type="button"
+            className="sound-toggle"
+            onClick={sair}
           >
             🚪 SAIR
           </button>
           <div className="balance-box">
             <span>SEU SALDO</span>
             <strong>
-              🪙 {(humano?.fichas ?? 0).toLocaleString("pt-BR")}
+              🪙 {fichasEu.toLocaleString("pt-BR")}
             </strong>
           </div>
         </div>
@@ -295,14 +523,14 @@ export default function MesaOnline({ id }: { id: string }) {
                       <span>JOGADOR</span>
                       <strong>Você</strong>
                       <small>
-                        {(humano?.fichas ?? 0).toLocaleString("pt-BR")} fichas
+                        {fichasEu.toLocaleString("pt-BR")} fichas
                       </small>
                       {humano?.allIn && <small>ALL-IN</small>}
                       {humano?.desistiu && <small>FOLD</small>}
                       {estado?.dealerId === eu && <small>DEALER</small>}
                       {minhaVez && <small>SUA VEZ</small>}
                     </div>
-                    <Fichas quantidade={humano?.fichas ?? 0} />
+                    <Fichas quantidade={fichasEu} />
                   </div>
                 </div>
 
@@ -312,19 +540,43 @@ export default function MesaOnline({ id }: { id: string }) {
           </div>
         </div>
 
+        {vencedorUnico && (
+          <div className="winner-celebration">
+            <div className="winner-confetti" aria-hidden="true">
+              🎉 ✨ 🎊 ✨ 🎉
+            </div>
+            <strong>🏆 PARABÉNS, {vencedorUnico.nome.toUpperCase()}!</strong>
+            <p>GANHOU TODO O PRÊMIO DA MESA!</p>
+            <div className="winner-trophy" aria-hidden="true">🏆 💰 🏆</div>
+          </div>
+        )}
+
+        {estado?.finalizada && estado.resultadoMao && (
+          <div className="game-message">
+            <strong>🏆 RESULTADO DA MÃO</strong>
+            <p>{estado.resultadoMao}</p>
+          </div>
+        )}
+
+        {minhaVez && lembreteVez && (
+          <div className="turn-reminder">Sua vez de jogar!</div>
+        )}
+
         <div className="game-message">
           <div className="message-indicator" />
           <p>
-            {mensagem ||
-              (semFichas
-                ? "Fim de jogo! Você ficou sem fichas."
-                : !estado
-                  ? "Mesa pronta. Aguardando início da mão."
-                  : minhaVez
-                    ? "Sua vez de jogar!"
-                    : estado.finalizada
-                      ? "Mão finalizada."
-                      : "Aguardando a jogada do próximo participante...")}
+            {aguardandoProximaRodada
+              ? "Aguarde a próxima rodada"
+              : mensagem ||
+                (semFichas
+                  ? "Fim de jogo! Você ficou sem fichas."
+                  : !estado
+                    ? "Mesa pronta. Aguardando início da mão."
+                    : minhaVez
+                      ? "Aguardando sua jogada..."
+                      : estado.finalizada
+                        ? "Mão finalizada."
+                        : "Aguardando a jogada do próximo participante...")}
           </p>
           <div className="game-stats">
             <span>RODADA: {estado?.rodada ?? "AGUARDANDO"}</span>

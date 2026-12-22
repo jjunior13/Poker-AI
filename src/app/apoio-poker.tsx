@@ -4,7 +4,7 @@ import { useState } from "react";
 
 type Janela = "doacao" | "termos" | null;
 
-export default function ApoioPoker() {
+export default function ApoioPoker({ showTerms = true }: { showTerms?: boolean }) {
   const [janela, setJanela] = useState<Janela>(null);
   const [copiado, setCopiado] = useState(false);
 
@@ -29,13 +29,15 @@ export default function ApoioPoker() {
           ❤️ AJUDE O PROJETO
         </button>
 
-        <button
-          type="button"
-          className="apoio-button apoio-terms"
-          onClick={() => setJanela("termos")}
-        >
-          📜 TERMOS DE SERVIÇO
-        </button>
+        {showTerms && (
+          <button
+            type="button"
+            className="apoio-button apoio-terms"
+            onClick={() => setJanela("termos")}
+          >
+            📜 TERMOS DE SERVIÇO
+          </button>
+        )}
       </div>
 
       {janela && (
